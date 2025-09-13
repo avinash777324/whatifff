@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>What If...? Simulator</title>
+  <style>
+    body { font-family: 'Comic Sans MS', cursive, sans-serif; background: radial-gradient(circle, #fff 20%, #e0e0e0 100%); margin: 0; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; }
+    h1 { text-shadow: 2px 2px #ff4081; }
+    #chat { width: 80%; max-width: 700px; height: 60vh; overflow-y: auto; background: #fafafa; border: 3px solid #000; padding: 15px; border-radius: 15px; box-shadow: 4px 4px 0px #000; }
+    .bubble { max-width: 70%; padding: 10px 15px; margin: 10px; border-radius: 15px; line-height: 1.4em; animation: pop 0.3s ease-in; }
+    .user { background: #ffeb3b; align-self: flex-end; border: 2px solid #000; }
+    .ai { background: #90caf9; align-self: flex-start; border: 2px solid #000; }
+    #controls { margin-top: 15px; display: flex; gap: 10px; }
+    input { flex: 1; padding: 10px; border-radius: 10px; border: 2px solid #000; }
+    button { padding: 10px 20px; border: 2px solid #000; border-radius: 10px; background: #ff4081; color: white; cursor: pointer; font-weight: bold; }
+    @keyframes pop { 0% { transform: scale(0.8); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+  </style>
+</head>
+<body>
+  <h1>🤔 What If...? Simulator</h1>
+  <div id="chat"></div>
+  <div id="controls">
+    <input type="text" id="userInput" placeholder="Enter a What if... scenario" />
+    <button onclick="sendMessage()">Ask</button>
+    <button onclick="saveChat()">Save as Image</button>
+  </div>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script>
+    const chat = document.getElementById('chat');
+    const input = document.getElementById('userInput');
+
+    async function getWhatIfScenario(prompt) {
+      const response = await fetch('/api/generate', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt }) });
+      const data = await response.json();
+      return data.reply;
+    }
+
+    function addBubble(text, type) {
+      const bubble = document.createElement('div');
+      bubble.className = `bubble ${type}`;
+      bubble.innerText = text;
+      chat.appendChild(bubble);
+      chat.scrollTop = chat.scrollHeight;
+    }
+
+    async function sendMessage() {
+      const text = input.value.trim();
+      if (!text) return;
+      addBubble(text, 'user');
+      input.value = '';
+      addBubble('Thinking...', 'ai');
+      try {
+        const reply = await getWhatIfScenario(text);
+        chat.removeChild(chat.lastChild);
+        addBubble(reply, 'ai');
+      } catch (err) {
+        chat.removeChild(chat.lastChild);
+        addBubble('Error fetching response. Please try again.', 'ai');
+      }
+    }
+
+    function saveChat() {
+      html2canvas(document.getElementById('chat')).then(canvas => {
+        const link = document.createElement('a');
+        link.download = 'whatif_chat.png';
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+      });
+    }
+  </script>
+</body>
+</html>
